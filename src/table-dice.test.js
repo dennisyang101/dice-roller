@@ -92,6 +92,48 @@ test('a D6 six retains its baseline dot and is upright on the settled top face',
   assert.ok(die.labels.every(l => l.visible))
 })
 
+test('settled polyhedral sixes and nines turn upright without moving or replacing the face ink', async t => {
+  for (const [sides, value] of [[8, 6], [12, 6], [12, 9], [20, 6], [20, 9]]) {
+    for (const [yaw, x, z] of [[Math.PI / 2, -5, 3], [-Math.PI * .95, 4, -2]]) {
+      await t.test(`D${sides} ${value}, yaw ${yaw}`, sub => {
+        const { die, camera, ink, settle } = fixture(sub, sides)
+        const face = value - 1
+        const label = die.labels[face]
+        const { geometry, material } = label
+        const positions = die.labels.map(mark => mark.position.toArray())
+        const rotations = die.labels.map(mark => mark.quaternion.toArray())
+        assert.equal(ink[face], `${value}.`)
+
+        settle(face, yaw, x, z)
+
+        const center = label.localToWorld(label.position.clone().set(0, 0, 0)).project(camera)
+        const high = label.localToWorld(label.position.clone().set(0, .5, 0)).project(camera)
+        assert.ok(high.y > center.y && Math.abs(high.x - center.x) < 1e-6)
+        const outward = label.position.clone().set(0, 0, 1).applyQuaternion(label.quaternion)
+        assert.ok(outward.distanceTo(die.faceNormals[face]) < 1e-6)
+        assert.equal(label.geometry, geometry)
+        assert.equal(label.material, material)
+        assert.deepEqual(die.labels.map(mark => mark.position.toArray()), positions)
+        assert.ok(die.labels.every(mark => mark.visible && mark.material.side === 0 && mark.material.depthTest))
+        die.labels.forEach((mark, i) => {
+          if (i !== face) assert.deepEqual(mark.quaternion.toArray(), rotations[i])
+        })
+      })
+    }
+  }
+})
+
+test('ordinary polyhedral top numbers keep the factory orientation', async t => {
+  for (const sides of [8, 12, 20]) {
+    await t.test(`D${sides}`, sub => {
+      const { die, settle } = fixture(sub, sides)
+      const rotations = die.labels.map(mark => mark.quaternion.toArray())
+      settle(0, Math.PI / 2, 0, 0)
+      assert.deepEqual(die.labels.map(mark => mark.quaternion.toArray()), rotations)
+    })
+  }
+})
+
 test('a roll without a scene does not require WebGL markings', () => {
   const box = new TableDice({ container: {} })
   box._emit('rollComplete', {})

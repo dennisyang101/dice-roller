@@ -66,7 +66,7 @@ function printApex(die, face, camera) {
   die.labels.forEach((mark) => { mark.visible = mark === label })
 }
 
-function orientCubeMark(label, camera) {
+function orientTopMark(label, camera) {
   const rotation = label.getWorldQuaternion(label.quaternion.clone()).invert()
   const up = label.position.clone().set(0, 1, 0).transformDirection(camera.matrixWorld).applyQuaternion(rotation)
   label.rotateZ(Math.atan2(-up.x, up.y))
@@ -81,10 +81,14 @@ export class TableDice extends AetherDice {
       if (!this._scene) return // no WebGL fallback
       const { camera } = this._scene
       for (const die of this._dice) {
-        if (die.sides === 4) printApex(die, settledFace(die), camera)
-        // The factory texture already has a baseline dot. Keep it beneath the
-        // numeral, rather than leaving the six inverted by the physical yaw.
-        if (die.sides === 6) orientCubeMark(die.labels[settledFace(die)], camera)
+        const face = settledFace(die)
+        if (die.sides === 4) {
+          printApex(die, face, camera)
+        } else if (die.sides === 6 || face === 5 || face === 8) {
+          // The supported top-reading dice number faces in order (index + 1).
+          // Turn the factory 6./9. ink in its own plane, not the settled die.
+          orientTopMark(die.labels[face], camera)
+        }
       }
       this._scene.renderOnce() // also repaint the reduced-motion (one-shot) path
     })
