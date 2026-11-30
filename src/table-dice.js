@@ -29,7 +29,7 @@ export class TableDice extends AetherDice {
         label.position.copy(center).lerp(apex, 0.46)
         label.quaternion.copy(rotation)
         label.rotateZ(Math.atan2(-towardApex.x, towardApex.y))
-        label.scale.setScalar(0.72)
+        label.scale.setScalar(0.85)
         label.material.side = FRONT_SIDE
         label = null
       })
