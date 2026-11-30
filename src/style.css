@@ -10,19 +10,18 @@ body { margin: 0; min-width: 320px; min-height: 100vh; }
 button, select, input { font: inherit; }
 button { cursor: pointer; }
 button:disabled { cursor: not-allowed; opacity: .5; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .app-shell {
   min-height: 100vh;
   display: grid;
-  grid-template-columns: minmax(310px, 390px) 1fr;
+  grid-template-columns: minmax(310px, 390px) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  background: #171d17;
 }
 
 .control-panel {
-  z-index: 2;
   padding: clamp(28px, 4vw, 56px);
-  background: #171d17;
-  border-right: 1px solid #354035;
-  box-shadow: 14px 0 40px #0005;
 }
 
 .eyebrow { margin: 0 0 8px; color: #d8a938; font-size: .72rem; font-weight: 900; letter-spacing: .22em; }
@@ -47,7 +46,7 @@ h1 { margin: 0; font-size: clamp(2rem, 4vw, 3rem); line-height: 1.08; }
 .row-number { align-self: end; width: 24px; height: 24px; margin-bottom: 7px; display: grid; place-items: center; color: #8f9c8a; font-size: .75rem; border: 1px solid #4a5848; border-radius: 50%; }
 .dice-row label { display: grid; gap: 5px; color: #8f9c8a; font-size: .68rem; }
 .dice-row select, .dice-row input { width: 100%; height: 38px; padding: 0 9px; color: #fff; background: #121712; border: 1px solid #465344; border-radius: 8px; }
-.dice-row select:focus, .dice-row input:focus, button:focus-visible { outline: 2px solid #e6b941; outline-offset: 2px; }
+.dice-row select:focus, .dice-row input:focus, button:focus-visible, summary:focus-visible, .results ol:focus-visible { outline: 2px solid #e6b941; outline-offset: 2px; }
 .times { align-self: end; height: 38px; display: grid; place-items: center; color: #798575; }
 .remove-button { align-self: end; height: 38px; color: #b6c0b2; background: transparent; border: 0; border-radius: 8px; font-size: 1.35rem; }
 .remove-button:hover { color: #fff; background: #ffffff0c; }
@@ -57,9 +56,13 @@ h1 { margin: 0; font-size: clamp(2rem, 4vw, 3rem); line-height: 1.08; }
 .roll-button:not(:disabled):hover { background: #f0c654; transform: translateY(-1px); }
 
 .table-panel {
-  position: relative;
-  min-height: 100vh;
+  grid-area: 1 / 2 / span 2;
+  position: sticky;
+  align-self: start;
+  top: 0;
+  height: 100dvh;
   overflow: hidden;
+  border-inline-start: 1px solid #354035;
   background: radial-gradient(circle at 50% 45%, #304b35, #17271c 65%, #0e160f);
 }
 #dice-box { position: absolute; inset: 0; }
@@ -68,8 +71,8 @@ h1 { margin: 0; font-size: clamp(2rem, 4vw, 3rem); line-height: 1.08; }
 .empty-state[hidden] { display: none; }
 .d20-mark { width: 92px; height: 82px; display: grid; place-items: center; color: #e0b33c; font-size: 1.7rem; font-weight: 900; background: #1b291e; clip-path: polygon(50% 0, 95% 25%, 83% 82%, 50% 100%, 17% 82%, 5% 25%); }
 
-.results { position: absolute; z-index: 3; right: 32px; bottom: 32px; width: min(360px, calc(100% - 64px)); padding: 18px 20px; visibility: hidden; opacity: 0; transform: translateY(10px); color: #f8f4e9; background: #101510e8; border: 1px solid #596456; border-radius: 16px; backdrop-filter: blur(12px); transition: .25s ease; }
-.results.is-visible { visibility: visible; opacity: 1; transform: none; }
+.results-panel { min-width: 0; padding: 0 clamp(28px, 4vw, 56px) 24px; }
+.results { padding: 18px 20px; overflow-wrap: anywhere; color: #f8f4e9; background: #101510; border: 1px solid #596456; border-radius: 16px; }
 .results ol { max-height: 190px; margin: 8px 0 0; padding: 0; overflow: auto; list-style: none; }
 .results li { display: grid; gap: 4px; padding: 8px 0; color: #f8f4e9; font-size: .85rem; }
 .results li span { color: #cbd3c8; }
@@ -80,10 +83,11 @@ h1 { margin: 0; font-size: clamp(2rem, 4vw, 3rem); line-height: 1.08; }
 
 @media (max-width: 760px) {
   .app-shell { display: block; }
-  .control-panel { padding: 22px; border-right: 0; border-bottom: 1px solid #354035; }
+  .control-panel { padding: 22px; border-bottom: 1px solid #354035; }
   .control-panel header { margin-bottom: 20px; }
-  .table-panel { min-height: 58vh; }
-  .results { position: fixed; right: 18px; top: auto; bottom: max(18px, env(safe-area-inset-bottom)); width: calc(100% - 36px); max-height: calc(100dvh - 36px); overflow: auto; }
+  .table-panel { position: relative; height: 58dvh; border-inline-start: 0; }
+  .results-panel { padding: 0; }
+  .results { margin: 18px 18px max(18px, env(safe-area-inset-bottom)); }
 }
 
 @media (prefers-reduced-motion: reduce) {

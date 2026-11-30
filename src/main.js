@@ -1,4 +1,4 @@
-import { AetherDice } from 'aether-dice'
+import { TableDice } from './table-dice.js'
 import './style.css'
 import { ALLOWED_SIDES, MAX_DICE, createRollPlan, diceLabel, formatFinalTotal, formatSummary, summarize, validateGroups } from './roll.js'
 
@@ -11,6 +11,7 @@ const elements = {
   validation: document.querySelector('#validation'),
   empty: document.querySelector('#empty-state'),
   results: document.querySelector('#results'),
+  resultAnnouncement: document.querySelector('#result-announcement'),
   calculation: document.querySelector('#calculation'),
   resultGroups: document.querySelector('#result-groups'),
   calculationTotal: document.querySelector('#calculation-total'),
@@ -22,16 +23,21 @@ let groups = [{ id: 1, sides: 20, qty: 1 }]
 let ready = false
 let rolling = false
 
-const diceBox = new AetherDice({
+const diceBox = new TableDice({
   container: document.querySelector('#dice-box'),
   maxDice: MAX_DICE,
   scale: 3,
   gravity: 70,
   throwForce: 5,
   theme: {
-    dieColor: '#d8a938',
-    edgeGlow: '#edc356',
-    numberColor: '#17130a',
+    dieColor: '#f6dda0',
+    edgeGlow: null,
+    numberColor: '#120e06',
+    numberFont: '800 220px system-ui, sans-serif',
+    opacity: 1,
+    roughness: 0.85,
+    metalness: 0,
+    ambient: '#d2c8b4',
     bloom: false,
     envMap: null,
     normalMap: null,
@@ -90,10 +96,13 @@ function renderResults(summary) {
     const { heading, equation } = formatSummary(group)
     return `<li><strong>${heading}</strong><span>${equation}</span></li>`
   }).join('')
-  elements.total.textContent = summary.reduce((sum, { subtotal }) => sum + subtotal, 0)
+  const total = summary.reduce((sum, { subtotal }) => sum + subtotal, 0)
+  elements.total.textContent = total
   elements.calculationTotal.textContent = formatFinalTotal(summary)
   elements.calculation.open = false
-  elements.results.classList.add('is-visible')
+  elements.resultGroups.scrollTop = 0
+  elements.results.hidden = false
+  elements.resultAnnouncement.textContent = `總點數：${total}`
 }
 
 async function roll() {
@@ -102,7 +111,8 @@ async function roll() {
   rolling = true
   elements.roll.textContent = '投擲中…'
   elements.empty.hidden = true
-  elements.results.classList.remove('is-visible')
+  elements.results.hidden = true
+  elements.resultAnnouncement.textContent = ''
   updateValidation()
 
   try {
