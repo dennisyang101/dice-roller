@@ -31,14 +31,18 @@
           <span class="d20-mark">20</span>
           <p>準備好後，按下「開始投擲」</p>
         </div>
-        <section id="results" class="results" aria-live="polite">
+      </section>
+
+      <section class="results-panel" aria-label="投擲結果">
+        <p id="result-announcement" class="visually-hidden" role="status"></p>
+        <div id="results" class="results" hidden>
           <p id="total" class="final-total"></p>
           <details id="calculation" class="calculation">
             <summary>查看計算過程</summary>
-            <ol id="result-groups"></ol>
+            <ol id="result-groups" tabindex="0" aria-label="各組計算結果"></ol>
             <p id="calculation-total" class="calculation-total"></p>
           </details>
-        </section>
+        </div>
       </section>
     </main>
     <script type="module" src="/src/main.js"></script>

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
-import { createRollPlan, diceLabel, formatFinalTotal, formatSummary, summarize, toNotation, validateGroups } from './roll.js'
+import { ALLOWED_SIDES, createRollPlan, diceLabel, formatFinalTotal, formatSummary, summarize, toNotation, validateGroups } from './roll.js'
 
 const source = (path) => readFile(new URL(path, import.meta.url), 'utf8')
 
@@ -25,10 +25,6 @@ test('caps animated rolls below three seconds', async () => {
   assert.match(main, /setTimeout\(showResults, RESULT_DEADLINE_MS\)/)
 })
 
-test('keeps mobile results inside the viewport', async () => {
-  const css = await source('./style.css')
-  assert.match(css, /@media \(max-width: 760px\)[\s\S]*\.results \{[^}]*position: fixed;[^}]*bottom: max\(18px, env\(safe-area-inset-bottom\)\);[^}]*max-height: calc\(100dvh - 36px\);[^}]*overflow: auto;/)
-})
 
 test('prepares authoritative values for every rendered die', () => {
   const values = [0, 0.5, 0.999]
@@ -66,7 +62,39 @@ test('mixed dice groups validate, map to notation, and total independently', () 
   ])
 })
 
-test('rejects unsupported and oversized rolls', () => {
-  assert.match(validateGroups([{ id: 1, sides: 7, qty: 1 }]), /標準 RPG/)
-  assert.match(validateGroups([{ id: 1, sides: 6, qty: 21 }]), /20/)
+test('allows exactly five dice and rolls each type from minimum to maximum', () => {
+  const sides = [4, 6, 8, 12, 20]
+  assert.deepEqual(ALLOWED_SIDES, sides)
+  for (const repr of [Number, String]) {
+    const groups = sides.map((side) => ({ sides: repr(side), qty: repr(2) }))
+    assert.equal(validateGroups(groups), '')
+    assert.deepEqual(toNotation(groups), sides.map((side) => ({ sides: side, qty: 2 })))
+    let i = 0
+    const plan = createRollPlan(groups, () => i++ % 2 ? 0.999999 : 0)
+    assert.deepEqual(plan.dice, sides.flatMap((side) => [{ sides: side }, { sides: side }]))
+    assert.deepEqual(plan.results, sides.flatMap((side) => [1, side]))
+    const summary = summarize(groups, plan.rolls)
+    assert.deepEqual(summary.map(({ values, subtotal }) => ({ values, subtotal })),
+      sides.map((side) => ({ values: [1, side], subtotal: 1 + side })))
+    assert.equal(formatFinalTotal(summary), '5 + 7 + 9 + 13 + 21 = 55')
+  }
+})
+
+test('rejects unsupported dice before sampling, even mixed with a legal group', () => {
+  for (const sides of [10, '10', 7]) {
+    const unsupported = { sides, qty: 1 }
+    for (const groups of [[unsupported], [{ sides: 20, qty: 2 }, unsupported]]) {
+      assert.match(validateGroups(groups), /標準 RPG/)
+      assert.throws(() => toNotation(groups), /標準 RPG/)
+      assert.throws(() => createRollPlan(groups, () => assert.fail('sampled invalid roll')), /標準 RPG/)
+    }
+  }
+})
+
+test('rejects missing, blank, fractional and oversized dice counts', () => {
+  assert.notEqual(validateGroups([]), '')
+  for (const qty of [0, '', 1.5]) assert.notEqual(validateGroups([{ sides: 6, qty }]), '')
+  assert.match(validateGroups([{ sides: 6, qty: 20 }, { sides: 4, qty: 1 }]), /20/)
+  assert.equal(validateGroups([{ sides: 6, qty: 19 }, { sides: 4, qty: 1 }]), '')
+  assert.equal(createRollPlan([{ sides: 20, qty: 20 }], () => 0.999999).results.length, 20)
 })

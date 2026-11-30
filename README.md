@@ -4,7 +4,7 @@
 
 ## 功能
 
-- 支援 d4、d6、d8、d10、d12、d20
+- 支援 d4、d6、d8、d12、d20；d4 讀取最上方頂點旁的數字
 - 可混合不同骰型與數量，例如 `1d20 + 2d6`
 - 顯示 3D 滾動與碰撞過程
 - 顯示每組結果、小計與總點數
@@ -48,4 +48,4 @@ APK 會產生在 `android/app/build/outputs/apk/debug/app-debug.apk`。
 - 原生 JavaScript、HTML、CSS
 - Vite
 - Capacitor（Android）
-- [@3d-dice/dice-box](https://github.com/3d-dice/dice-box) 提供 3D 骰型、物理模擬與亂數
+- `aether-dice@0.3.0` 提供 3D 骰型與物理模擬；點數由瀏覽器的加密亂數產生
