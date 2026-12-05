@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "test": "node --test",
+    "test:browser": "node scripts/check-mobile-results.mjs",
     "android:sync": "npm run build && cap sync android"
   },
   "dependencies": {

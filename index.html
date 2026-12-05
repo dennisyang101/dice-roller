@@ -36,11 +36,11 @@
       <section class="results-panel" aria-label="投擲結果">
         <p id="result-announcement" class="visually-hidden" role="status"></p>
         <div id="results" class="results" hidden>
-          <p id="total" class="final-total"></p>
+          <p class="final-total"><span class="total-label">總點數</span><span id="total"></span></p>
           <details id="calculation" class="calculation">
             <summary>查看計算過程</summary>
-            <ol id="result-groups" tabindex="0" aria-label="各組計算結果"></ol>
-            <p id="calculation-total" class="calculation-total"></p>
+            <ol id="result-groups" tabindex="0" aria-label="各骰型計算結果"></ol>
+            <p id="calculation-total" class="calculation-total" hidden></p>
           </details>
         </div>
       </section>

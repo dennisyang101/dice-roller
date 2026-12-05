@@ -10,11 +10,11 @@ const elements = {
   roll: document.querySelector('#roll-button'),
   validation: document.querySelector('#validation'),
   empty: document.querySelector('#empty-state'),
-  results: document.querySelector('#results'),
+  results: document.getElementById('results'),
   resultAnnouncement: document.querySelector('#result-announcement'),
-  calculation: document.querySelector('#calculation'),
-  resultGroups: document.querySelector('#result-groups'),
-  calculationTotal: document.querySelector('#calculation-total'),
+  calculation: document.getElementById('calculation'),
+  resultGroups: document.getElementById('result-groups'),
+  calculationTotal: document.getElementById('calculation-total'),
   total: document.querySelector('#total'),
 }
 
@@ -22,6 +22,7 @@ let nextId = 2
 let groups = [{ id: 1, sides: 20, qty: 1 }]
 let ready = false
 let rolling = false
+let resetDetailsScroll = false
 
 const diceBox = new TableDice({
   container: document.querySelector('#dice-box'),
@@ -91,19 +92,43 @@ function updateValidation() {
   elements.add.disabled = rolling || groups.reduce((sum, group) => sum + group.qty, 0) >= MAX_DICE
 }
 
+/** @param {ReturnType<typeof summarize>} summary */
 function renderResults(summary) {
-  elements.resultGroups.innerHTML = summary.map((group) => {
+  const { results, calculation, resultGroups, calculationTotal } = elements
+  if (!results || !(calculation instanceof HTMLDetailsElement) || !resultGroups || !calculationTotal) throw new Error('Missing result panel')
+  resultGroups.innerHTML = summary.map((group) => {
     const { heading, equation } = formatSummary(group)
     return `<li><strong>${heading}</strong><span>${equation}</span></li>`
   }).join('')
   const total = summary.reduce((sum, { subtotal }) => sum + subtotal, 0)
-  elements.total.textContent = total
-  elements.calculationTotal.textContent = formatFinalTotal(summary)
-  elements.calculation.open = false
-  elements.resultGroups.scrollTop = 0
-  elements.results.hidden = false
+  elements.total.textContent = String(total)
+  const equation = formatFinalTotal(summary)
+  calculationTotal.textContent = equation ? `合計：${equation}` : ''
+  calculationTotal.hidden = !equation
+  calculation.open = false
+  resetDetailsScroll = true
+  results.hidden = false
   elements.resultAnnouncement.textContent = `總點數：${total}`
+
+  // A landscape phone can use the side-by-side layout and still have the
+  // result below its viewport. Reveal the card without moving focus or the tray.
+  if (window.matchMedia('(max-width: 760px), (orientation: landscape) and (pointer: coarse)').matches) {
+    const viewport = window.visualViewport
+    const bottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight
+    const overflow = results.getBoundingClientRect().bottom - bottom
+    if (overflow > 0) window.scrollBy({ top: overflow + 12, behavior: 'instant' })
+  }
 }
+
+elements.calculation?.addEventListener('toggle', () => {
+  // A closed details element can retain its old scroll offset but cannot be
+  // scrolled until its content is visible again.
+  const { calculation, resultGroups } = elements
+  if (resetDetailsScroll && calculation instanceof HTMLDetailsElement && calculation.open && resultGroups) {
+    resultGroups.scrollTop = 0
+    resetDetailsScroll = false
+  }
+})
 
 async function roll() {
   const error = validateGroups(groups)

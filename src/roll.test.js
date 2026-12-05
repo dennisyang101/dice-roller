@@ -42,13 +42,54 @@ test('prepares authoritative values for every rendered die', () => {
   })
 })
 
-test('uses standard dice names and readable result equations', () => {
-  assert.equal(diceLabel(20), 'd20')
+test('uses uppercase dice labels and readable result equations', () => {
+  assert.deepEqual(ALLOWED_SIDES.map(diceLabel), ['D4', 'D6', 'D8', 'D12', 'D20'])
   assert.deepEqual(formatSummary({ sides: 6, values: [2, 5, 6], subtotal: 13 }), {
-    heading: '3 x d6',
+    heading: '3 × D6',
     equation: '2 + 5 + 6 = 13',
   })
   assert.equal(formatFinalTotal([{ subtotal: 218 }, { subtotal: 9 }]), '218 + 9 = 227')
+})
+
+test('merges separate D6 groups into one subtotal without repeating the grand equation', () => {
+  const groups = [{ id: 10, sides: 6, qty: 1 }, { id: 30, sides: '6', qty: 1 }]
+  const random = [0.25, 0.75]
+  let i = 0
+  const plan = createRollPlan(groups, () => random[i++])
+  assert.deepEqual(plan.results, [2, 5])
+  const rows = summarize(groups, plan.rolls)
+  assert.deepEqual(rows.map(formatSummary), [{ heading: '2 × D6', equation: '2 + 5 = 7' }])
+  assert.equal(formatFinalTotal(rows), '')
+})
+
+test('keeps duplicate values and first-seen type order when merging nonadjacent groups', () => {
+  const groups = [{ sides: 6, qty: 2 }, { sides: 4, qty: 1 }, { sides: 6, qty: 1 }, { sides: 20, qty: 1 }]
+  const random = [0.25, 0.75, 0.9, 0.25, 0.775]
+  let i = 0
+  const plan = createRollPlan(groups, () => random[i++])
+  assert.deepEqual(plan.dice, [{ sides: 6 }, { sides: 6 }, { sides: 4 }, { sides: 6 }, { sides: 20 }])
+  assert.deepEqual(plan.results, [2, 5, 4, 2, 16])
+  const rows = summarize(groups, plan.rolls)
+  assert.deepEqual(rows, [
+    { sides: 6, values: [2, 5, 2], subtotal: 9 },
+    { sides: 4, values: [4], subtotal: 4 },
+    { sides: 20, values: [16], subtotal: 16 },
+  ])
+  assert.equal(formatFinalTotal(rows), '9 + 4 + 16 = 29')
+})
+
+test('keeps the single die and maximum roll totals without redundant equations', () => {
+  const single = [{ sides: 20, qty: 1 }]
+  const oneRow = summarize(single, createRollPlan(single, () => 0.825).rolls)
+  assert.deepEqual(oneRow.map(formatSummary), [{ heading: '1 × D20', equation: '17' }])
+  assert.equal(formatFinalTotal(oneRow), '')
+  for (const { groups, value } of [
+    { groups: Array.from({ length: 20 }, () => ({ sides: 20, qty: 1 })), value: 10 },
+    { groups: [{ sides: 20, qty: 20 }], value: 20 },
+  ]) {
+    const { rolls } = createRollPlan(groups, () => (value - 0.5) / 20)
+    assert.deepEqual(summarize(groups, rolls), [{ sides: 20, values: Array(20).fill(value), subtotal: 20 * value }])
+  }
 })
 
 test('mixed dice groups validate, map to notation, and total independently', () => {
@@ -56,7 +97,7 @@ test('mixed dice groups validate, map to notation, and total independently', () 
   assert.equal(validateGroups(groups), '')
   assert.deepEqual(toNotation(groups), [{ sides: 20, qty: 1 }, { sides: 6, qty: 2 }])
   assert.deepEqual(summarize(groups, [
-    { groupId: 8, value: 17 }, { groupId: 9, value: 4 }, { groupId: 9, value: 6 },
+    { groupId: 0, value: 17 }, { groupId: 1, value: 4 }, { groupId: 1, value: 6 },
   ]).map(({ values, subtotal }) => ({ values, subtotal })), [
     { values: [17], subtotal: 17 }, { values: [4, 6], subtotal: 10 },
   ])
@@ -84,7 +125,7 @@ test('rejects unsupported dice before sampling, even mixed with a legal group', 
   for (const sides of [10, '10', 7]) {
     const unsupported = { sides, qty: 1 }
     for (const groups of [[unsupported], [{ sides: 20, qty: 2 }, unsupported]]) {
-      assert.match(validateGroups(groups), /標準 RPG/)
+      assert.equal(validateGroups(groups), '只支援標準 RPG 骰：D4、D6、D8、D12、D20。')
       assert.throws(() => toNotation(groups), /標準 RPG/)
       assert.throws(() => createRollPlan(groups, () => assert.fail('sampled invalid roll')), /標準 RPG/)
     }
