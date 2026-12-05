@@ -1,14 +1,19 @@
 export const ALLOWED_SIDES = [4, 6, 8, 12, 20]
 export const MAX_DICE = 20
 
-export const diceLabel = (sides) => `d${sides}`
+export const diceLabel = (sides) => `D${sides}`
 
+/** @typedef {{ sides: number, values: number[], subtotal: number }} ResultRow */
+
+/** @param {ResultRow} row */
 export const formatSummary = ({ sides, values, subtotal }) => ({
-  heading: `${values.length} x ${diceLabel(sides)}`,
-  equation: `${values.join(' + ')} = ${subtotal}`,
+  heading: `${values.length} × ${diceLabel(sides)}`,
+  equation: values.length === 1 ? String(subtotal) : `${values.join(' + ')} = ${subtotal}`,
 })
 
+/** @param {{ subtotal: number }[]} summary */
 export const formatFinalTotal = (summary) => {
+  if (summary.length < 2) return ''
   const subtotals = summary.map(({ subtotal }) => subtotal)
   return `${subtotals.join(' + ')} = ${subtotals.reduce((sum, subtotal) => sum + subtotal, 0)}`
 }
@@ -44,15 +49,19 @@ export function createRollPlan(groups, random = secureRandom) {
   return { dice, results, rolls }
 }
 
+/**
+ * @param {{ sides: number | string }[]} groups
+ * @param {{ groupId: number, value: number }[]} rolls
+ */
 export function summarize(groups, rolls) {
-  const valuesByGroup = new Map()
-  rolls.forEach(({ groupId, value }) => {
-    if (!valuesByGroup.has(groupId)) valuesByGroup.set(groupId, [])
-    valuesByGroup.get(groupId).push(Number(value))
-  })
-  const values = [...valuesByGroup.values()]
-  return groups.map((group, index) => {
-    const groupValues = values[index] || []
-    return { ...group, values: groupValues, subtotal: groupValues.reduce((sum, value) => sum + value, 0) }
-  })
+  /** @type {Map<number, ResultRow>} */
+  const bySide = new Map()
+  for (const { groupId, value } of rolls) {
+    const sides = Number(groups[groupId].sides)
+    const row = bySide.get(sides) ?? { sides, values: [], subtotal: 0 }
+    row.values.push(value)
+    row.subtotal += value
+    bySide.set(sides, row)
+  }
+  return [...bySide.values()]
 }

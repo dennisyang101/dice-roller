@@ -75,8 +75,10 @@ h1 { margin: 0; font-size: clamp(2rem, 4vw, 3rem); line-height: 1.08; }
 .results { padding: 18px 20px; overflow-wrap: anywhere; color: #f8f4e9; background: #101510; border: 1px solid #596456; border-radius: 16px; }
 .results ol { max-height: 190px; margin: 8px 0 0; padding: 0; overflow: auto; list-style: none; }
 .results li { display: grid; gap: 4px; padding: 8px 0; color: #f8f4e9; font-size: .85rem; }
-.results li span { color: #cbd3c8; }
-.final-total { margin: 0; color: #edc356; font-size: 2rem; font-weight: 900; }
+.results li + li { border-top: 1px solid #3a4438; }
+.results li span { color: #cbd3c8; font-variant-numeric: tabular-nums; }
+.final-total { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .6rem; margin: 0; color: #edc356; font-size: 2rem; font-weight: 900; }
+.total-label { color: #f8f4e9; font-size: .9rem; }
 .calculation { margin-top: 12px; color: #cbd3c8; font-size: .85rem; }
 .calculation summary { cursor: pointer; }
 .calculation-total { margin: 4px 0 0; padding-top: 12px; color: #edc356; border-top: 1px solid #3a4438; font-weight: 900; }
