@@ -22,7 +22,17 @@
           </fieldset>
         </details>
         <p id="validation" class="validation" role="alert"></p>
-        <button id="roll-button" class="roll-button" type="button" disabled>載入 3D 骰子…</button>
+        <div class="roll-actions">
+          <label class="dice-skin" for="dice-skin">骰子皮膚
+            <select id="dice-skin">
+              <option value="white">經典白</option>
+              <option value="navy">海軍藍</option>
+              <option value="emerald">翡翠綠</option>
+              <option value="wine">酒紅</option>
+            </select>
+          </label>
+          <button id="roll-button" class="roll-button" type="button" disabled>載入 3D 骰子…</button>
+        </div>
       </section>
 
       <section class="table-panel" aria-label="骰子投擲區">

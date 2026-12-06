@@ -1,4 +1,5 @@
 import { AetherDice } from 'aether-dice'
+import { skinColors } from './dice-skins.js'
 
 const FRONT_SIDE = 0 // Three.js FrontSide (bundled by aether-dice).
 
@@ -92,6 +93,20 @@ export class TableDice extends AetherDice {
       }
       this._scene.renderOnce() // also repaint the reduced-motion (one-shot) path
     })
+  }
+
+  /** @param {{ sides: number }[]} dice @param {{ results: number[] }} options @param {unknown} skin */
+  async rollWithSkin(dice, options, skin) {
+    // 0.3.0 has no public setTheme/per-roll theme API. Only _createDie reads
+    // these two fields; each die gets its own ink texture, disposed by clear().
+    // Keep the scene and its original lighting/physics. The UI serializes rolls.
+    const theme = this.options.theme
+    this.options.theme = { ...theme, ...skinColors(skin) }
+    try {
+      return await super.roll(dice, options)
+    } finally {
+      this.options.theme = theme
+    }
   }
 
   _createDie(descriptor) {

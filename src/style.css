@@ -45,13 +45,16 @@ h1 { margin: 0; font-size: clamp(2rem, 4vw, 3rem); line-height: 1.08; }
 
 .row-number { align-self: end; width: 24px; height: 24px; margin-bottom: 7px; display: grid; place-items: center; color: #8f9c8a; font-size: .75rem; border: 1px solid #4a5848; border-radius: 50%; }
 .dice-row label { display: grid; gap: 5px; color: #8f9c8a; font-size: .68rem; }
-.dice-row select, .dice-row input { width: 100%; height: 38px; padding: 0 9px; color: #fff; background: #121712; border: 1px solid #465344; border-radius: 8px; }
-.dice-row select:focus, .dice-row input:focus, button:focus-visible, summary:focus-visible, .results ol:focus-visible { outline: 2px solid #e6b941; outline-offset: 2px; }
+.dice-row select, .dice-row input, .dice-skin select { width: 100%; height: 38px; padding: 0 9px; color: #fff; background: #121712; border: 1px solid #465344; border-radius: 8px; }
+.dice-row select:focus, .dice-row input:focus, .dice-skin select:focus-visible, button:focus-visible, summary:focus-visible, .results ol:focus-visible { outline: 2px solid #e6b941; outline-offset: 2px; }
 .times { align-self: end; height: 38px; display: grid; place-items: center; color: #798575; }
 .remove-button { align-self: end; height: 38px; color: #b6c0b2; background: transparent; border: 0; border-radius: 8px; font-size: 1.35rem; }
 .remove-button:hover { color: #fff; background: #ffffff0c; }
 .text-button { width: 100%; margin: 12px 0 0; padding: 10px; color: #d8a938; background: transparent; border: 1px dashed #596456; border-radius: 10px; }
 .validation { min-height: 24px; margin: 12px 0 4px; color: #ff9b84; font-size: .82rem; }
+.roll-actions { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center; }
+.dice-skin { display: grid; gap: 2px; color: #cbd3c8; font-size: .75rem; line-height: 14px; }
+.dice-skin select { min-width: 7rem; font-size: 1rem; }
 .roll-button { width: 100%; min-height: 54px; color: #17130a; background: #e0b33c; border: 0; border-radius: 12px; box-shadow: 0 8px 24px #0005; font-weight: 900; }
 .roll-button:not(:disabled):hover { background: #f0c654; transform: translateY(-1px); }
 

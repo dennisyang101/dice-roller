@@ -2,16 +2,20 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { TableDice } from './table-dice.js'
 
-function fixture(t, sides) {
-  const ink = []
-
+/** @param {import('node:test').TestContext} t @param {object} document */
+function mockDocument(t, document) {
   const documentDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'document')
-  Object.defineProperty(globalThis, 'document', { configurable: true, value: {
-    createElement: () => ({ getContext: () => ({ clearRect() {}, measureText: () => ({ width: 300 }), fillText: text => ink.push(text) }) }),
-  } })
+  Object.defineProperty(globalThis, 'document', { configurable: true, value: document })
   t.after(() => {
     if (documentDescriptor) Object.defineProperty(globalThis, 'document', documentDescriptor)
     else delete globalThis.document
+  })
+}
+
+function fixture(t, sides) {
+  const ink = []
+  mockDocument(t, {
+    createElement: () => ({ getContext: () => ({ clearRect() {}, measureText: () => ({ width: 300 }), fillText: text => ink.push(text) }) }),
   })
   const box = new TableDice({ container: {}, scale: 3 })
   const die = box._createDie({ sides })
@@ -137,4 +141,56 @@ test('ordinary polyhedral top numbers keep the factory orientation', async t => 
 test('a roll without a scene does not require WebGL markings', () => {
   const box = new TableDice({ container: {} })
   box._emit('rollComplete', {})
+})
+
+test('a skinned roll gives every die fresh matching ink and disposes the previous roll', async t => {
+  const inks = new WeakMap()
+  mockDocument(t, {
+    createElement() {
+      const canvas = { getContext: () => ({
+        clearRect() {}, measureText: () => ({ width: 300 }), fillStyle: '',
+        /** @param {string} text */
+        fillText(text) { inks.set(canvas, { text, color: this.fillStyle }) },
+      }) }
+      return canvas
+    },
+  })
+  const box = new TableDice({ container: {}, scale: 3, reducedMotion: true, theme: { opacity: 1, edgeGlow: null } })
+  await box.init()
+  t.after(() => box.destroy())
+  const theme = box.options.theme
+  const dice = [4, 6, 8, 12, 20, 6].map(sides => ({ sides }))
+  const results = [1, 6, 6, 6, 9, 5]
+  let previous = []
+  const disposed = new Set()
+  for (const [skin, color, ink] of [
+    ['navy', 0x172b51, '#ffffff'], ['emerald', 0x0b452e, '#ffffff'], ['wine', 0x581f34, '#ffffff'],
+    ['white', 0xfff2cf, '#000000'], ['invalid', 0xfff2cf, '#000000'],
+  ]) {
+    const result = await box.rollWithSkin(dice, { results }, skin)
+    assert.equal(box.options.theme, theme, 'scene theme is restored')
+    assert.deepEqual(result.dice.map(die => die.value), results)
+    assert.equal(result.total, 33)
+    assert.deepEqual([...disposed], previous, 'the previous die resources are disposed')
+    disposed.clear()
+    previous = []
+    box._dice.forEach((die, index) => {
+      assert.equal(die.material.color.getHex(), color)
+      assert.equal(die.material.opacity, 1)
+      assert.equal(die.material.transparent, false)
+      const maps = die.labels.map(label => label.material.map)
+      const face = results[index]
+      assert.deepEqual(inks.get(maps[face - 1].image), { text: face === 6 || face === 9 ? `${face}.` : String(face), color: ink })
+      const resources = [die.geometry, die.material, ...die.labels.flatMap(l => [l.geometry, l.material.map, l.material])]
+      for (const resource of resources) {
+        assert.ok(!disposed.has(resource))
+        resource.addEventListener('dispose', () => disposed.add(resource))
+      }
+      previous.push(...resources)
+    })
+  }
+  await assert.rejects(box.rollWithSkin(dice, { results: [0] }, 'navy'), RangeError)
+  assert.equal(box.options.theme, theme, 'a rejected roll also restores the theme')
+  box.destroy()
+  assert.deepEqual([...disposed], previous)
 })

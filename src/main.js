@@ -1,6 +1,10 @@
 import { TableDice } from './table-dice.js'
+import { loadDiceSkin, saveDiceSkin, skinColors } from './dice-skins.js'
 import './style.css'
 import { ALLOWED_SIDES, MAX_DICE, createRollPlan, diceLabel, formatFinalTotal, formatSummary, summarize, validateGroups } from './roll.js'
+
+const skinSelect = document.getElementById('dice-skin')
+if (!(skinSelect instanceof HTMLSelectElement)) throw new Error('Missing dice skin selector')
 
 const elements = {
   groups: document.querySelector('#dice-groups'),
@@ -23,6 +27,8 @@ let groups = [{ id: 1, sides: 20, qty: 1 }]
 let ready = false
 let rolling = false
 let resetDetailsScroll = false
+let selectedSkin = loadDiceSkin()
+skinSelect.value = selectedSkin
 
 const diceBox = new TableDice({
   container: document.querySelector('#dice-box'),
@@ -31,9 +37,8 @@ const diceBox = new TableDice({
   gravity: 70,
   throwForce: 5,
   theme: {
-    dieColor: '#fff2cf',
+    ...skinColors('white'),
     edgeGlow: null,
-    numberColor: '#000000',
     numberFont: '800 220px system-ui, sans-serif',
     opacity: 1,
     roughness: 0.85,
@@ -133,6 +138,7 @@ elements.calculation?.addEventListener('toggle', () => {
 async function roll() {
   const error = validateGroups(groups)
   if (error || rolling) return
+  const skin = selectedSkin
   rolling = true
   elements.roll.textContent = '投擲中…'
   elements.empty.hidden = true
@@ -151,7 +157,7 @@ async function roll() {
     }
     const resultTimer = setTimeout(showResults, RESULT_DEADLINE_MS)
     try {
-      await diceBox.roll(plan.dice, { results: plan.results })
+      await diceBox.rollWithSkin(plan.dice, { results: plan.results }, skin)
       showResults()
     } finally {
       clearTimeout(resultTimer)
@@ -188,6 +194,11 @@ elements.groups.addEventListener('click', (event) => {
 elements.add.addEventListener('click', () => {
   groups.push({ id: nextId++, sides: 6, qty: 1 })
   renderGroups()
+})
+
+skinSelect.addEventListener('change', () => {
+  selectedSkin = saveDiceSkin(skinSelect.value)
+  if (skinSelect.value !== selectedSkin) skinSelect.value = selectedSkin
 })
 
 elements.roll.addEventListener('click', roll)
